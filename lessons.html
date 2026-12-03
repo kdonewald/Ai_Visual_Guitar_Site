@@ -4039,7 +4039,10 @@
     const cols=['Major','Minor'];   // base scale type; Pentatonic is a separate toggle
     // Firmware shape colors: 1 green, 2 teal, 3 purple, 4 orange, 5 blue.
     const SHAPE_COLORS={ '1':'#3dba72','2':'#2dd4bf','3':'#a855f7','4':'#e8a020','5':'#4a9eff' };
-    let wuShape='all';               // 'all' or '1'..'5'
+    // Shape selection is a SET (multi-select): any combination of 1-5, e.g. {1,2} or {3,4,5}.
+    // Taps add/remove a shape; "All" selects all five. At least one shape always stays selected.
+    // The selection persists (it is not cleared by Light Scale) until the student changes it.
+    const wuShapes=new Set(['1','2','3','4','5']);   // default: all five
     let wuRoot='E', wuType='Minor';  // default beginner pick
     let wuPenta=false;               // pentatonic OFF by default (student/Vizi flips it on for the pentatonic rungs 1-3)
     let selCell=null;
@@ -4051,13 +4054,30 @@
     const shapeRow=document.createElement('div'); shapeRow.style.cssText='display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.3rem 0 .55rem;';
     const shapeLbl=document.createElement('span'); shapeLbl.textContent='Shape:'; shapeLbl.style.cssText='font-family:DM Mono,monospace;font-size:.8rem;opacity:.7;'; shapeRow.appendChild(shapeLbl);
     const shapeBtns={};
-    function styleShapeBtn(key,on){ const b=shapeBtns[key]; const col=(key==='all')?'#8aa0b4':SHAPE_COLORS[key]; b.style.cssText='font-family:DM Sans,sans-serif;font-weight:700;font-size:.85rem;min-width:2.2rem;padding:.35rem .55rem;border-radius:8px;cursor:pointer;transition:all .15s;border:1.5px solid '+col+';color:'+(on?'#0b0f14':col)+';background:'+(on?col:'transparent')+';'; }
+    function wuAllOn(){ return wuShapes.size===5; }
+    function styleShapeBtn(key,on){ const b=shapeBtns[key]; const col=(key==='all')?'#8aa0b4':SHAPE_COLORS[key]; b.style.cssText='font-family:DM Sans,sans-serif;font-weight:700;font-size:.85rem;min-width:2.2rem;padding:.35rem .55rem;border-radius:8px;cursor:pointer;transition:all .15s;border:1.5px solid '+col+';color:'+(on?'#0b0f14':col)+';background:'+(on?col:'transparent')+';'; b.setAttribute('aria-pressed', on?'true':'false'); }
+    function paintShapeBtns(){
+      Object.keys(shapeBtns).forEach(k=>{ styleShapeBtn(k, k==='all' ? wuAllOn() : wuShapes.has(k)); });
+    }
     ['all','1','2','3','4','5'].forEach(function(key){
-      const b=document.createElement('button'); b.textContent=(key==='all')?'All':key; shapeBtns[key]=b;
-      b.addEventListener('click', ()=>{ wuShape=key; Object.keys(shapeBtns).forEach(k=>styleShapeBtn(k,k===key)); updatePending(); });
+      const b=document.createElement('button'); b.type='button'; b.textContent=(key==='all')?'All':key; shapeBtns[key]=b;
+      b.addEventListener('click', ()=>{
+        if(key==='all'){
+          // All -> every shape on. Tapping All again when everything is already on does nothing.
+          ['1','2','3','4','5'].forEach(k=>wuShapes.add(k));
+        } else if(wuAllOn()){
+          // Coming from "All": tapping a shape narrows to just that shape.
+          wuShapes.clear(); wuShapes.add(key);
+        } else if(wuShapes.has(key)){
+          if(wuShapes.size>1) wuShapes.delete(key);   // never allow an empty selection
+        } else {
+          wuShapes.add(key);
+        }
+        paintShapeBtns(); updatePending();
+      });
       shapeRow.appendChild(b);
     });
-    Object.keys(shapeBtns).forEach(k=>styleShapeBtn(k,k==='all'));
+    paintShapeBtns();
     area.appendChild(shapeRow);
 
     // ── Pentatonic slide switch (Off|On) — sits right under the Shape row ──
@@ -4073,7 +4093,12 @@
     const readout=document.createElement('div'); readout.style.cssText='font-family:DM Mono,monospace;font-size:.8rem;color:#8aa0b4;margin:0 2px .7rem;min-height:1em;transition:color .15s;';
     let readoutTimer=null;
     function scaleName(){ return wuRoot+' '+wuType+(wuPenta?' Pentatonic':''); }
-    function shapeName(){ return wuShape==='all'?'all shapes':('shape '+wuShape); }
+    function shapeList(){ return ['1','2','3','4','5'].filter(k=>wuShapes.has(k)); }
+    function shapeName(){
+      const l=shapeList();
+      if(l.length===5) return 'all shapes';
+      return (l.length===1?'shape ':'shapes ')+l.join('+');
+    }
     function updatePending(){
       clearTimeout(readoutTimer);
       readout.textContent='Ready: '+scaleName()+' · '+shapeName()+' — tap Light Scale';
@@ -4091,13 +4116,17 @@
     area.appendChild(readout);
 
     // Light the picked scale in the active shape, in place, on this stage.
-    // Command format: SCALE <root> <major|minor>[ pentatonic] <all|SHAPE n>.
+    // Command format: SCALE <root> <major|minor>[ pentatonic] <all|SHAPE n [n n ...]>.
     // The /fretboard-command relay auto-prepends HOLD ON before any SCALE, so
     // Hold stays correct without leaving the page (no jump to the Vizi screen).
     async function lightWarmup(){
       if(!wuRoot) return;
       updateReadout();
-      const shapePart=(wuShape==='all')?'all':('SHAPE '+wuShape);
+      // All five -> no shape number (the firmware's normal all-shapes view).
+      // One or more chosen shapes -> "SHAPE 1 2 3" (multi-shape needs firmware v4.2.12+;
+      // older firmware lights just the first number listed).
+      const sl=shapeList();
+      const shapePart=(sl.length===5)?'all':('SHAPE '+sl.join(' '));
       const penta=wuPenta?' pentatonic':'';
       const cmd='SCALE '+wuRoot+' '+wuType.toLowerCase()+penta+' '+shapePart;
       await activateHoldOnly();
