@@ -355,9 +355,9 @@
     font-family:'DM Mono',monospace;font-size:.83rem;letter-spacing:.12em;
     text-transform:uppercase;color:var(--text);font-weight:700;margin-bottom:.45rem;display:block;
   }
-  .pattern-tabs{display:flex;gap:.3rem;overflow-x:auto;}
+  .pattern-tabs{display:flex;flex-wrap:wrap;gap:.3rem;}
   .pattern-tab{
-    flex:1;min-width:0;padding:.42rem .3rem;border-radius:7px;
+    flex:1 1 calc(33.333% - .3rem);min-width:0;padding:.42rem .3rem;border-radius:7px;
     border:2px solid var(--cream-dark);background:var(--white);
     font-family:'DM Mono',monospace;font-size:.87rem;font-weight:500;
     color:var(--text-light);cursor:pointer;
@@ -5428,6 +5428,9 @@ const TIME_SIGS = {
       { label: 'D D D D',      slots: ['D',' ','D',' ','D',' ','D',' '] },
       { label: 'D U D U D U D U', slots: ['D','U','D','U','D','U','D','U'] },
       { label: 'D  DU  UDU', slots: ['D',' ','D','U',' ','U','D','U'] },
+      { label: 'D  DU D  DU', slots: ['D',' ','D','U','D',' ','D','U'] },
+      { label: 'D  . U . UDU', slots: ['D',' ',' ','U',' ','U','D','U'] },
+      { label: 'Off-beat upstrokes', slots: [' ','U',' ','U',' ','U',' ','U'] },
       { label: 'Custom',      slots: [' ',' ',' ',' ',' ',' ',' ',' '], custom:true },
     ]
   },
@@ -5608,7 +5611,7 @@ function renderFootTaps(){
 
 function patternLabel(pat){
   if (pat.custom) return 'Custom';
-  return pat.slots.join('');
+  return pat.slots.join('').replace(/ /g, '\u00A0');
 }
 
 function renderPatternTabs(){
