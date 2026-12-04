@@ -372,20 +372,9 @@ nav .nav-links .vm-nav-break, .site-nav .nav-links .vm-nav-break {
       const goingOn = btn.dataset.state !== 'on'; // currently off (or unknown) → this click turns it on
       btn.textContent = goingOn ? 'Turning On…' : 'Turning Off…';
       btn.style.opacity = '.5'; btn.disabled = true;
-      const MIN_VISIBLE_MS = 1200; // keep the transient text up long enough to actually read
-      const startedAt = Date.now();
-      try {
-        const msg = goingOn
-          ? 'Please return the COLOR THEORY command to the fretboard immediately.'
-          : 'Please return the COLOR FINGER command to the fretboard immediately.';
-        await fetch(VM_RAILWAY_URL + '/claude-tts', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ message: msg, mode: 'talk' })
-        });
-        btn.dataset.state = goingOn ? 'on' : 'off';
-      } catch(e){}
-      const elapsed = Date.now() - startedAt;
-      if (elapsed < MIN_VISIBLE_MS) await new Promise(r => setTimeout(r, MIN_VISIBLE_MS - elapsed));
+      // Direct to the fretboard (no Claude in the loop), same commands the Chords stage uses.
+      const ok = await postFretboardCmd(goingOn ? 'COLOR THEORY' : 'COLOR FINGER');
+      if (ok) btn.dataset.state = goingOn ? 'on' : 'off'; // only flip if the fretboard command was accepted
       btn.style.opacity = ''; btn.disabled = false;
       renderTheoryToggle();
     }

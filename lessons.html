@@ -2320,7 +2320,7 @@
 
   async function activateHoldOnly(){
     await sendFretboardCommandDirect('HOLD ON');
-    syncNavToggleOn('vm-hold-toggle','Hold Off');
+    syncNavToggleOn('vm-hold-toggle','Hold On');
   }
 
   // Set theory coloring on/off directly (Chords stage uses this per voicing tab)
@@ -2334,8 +2334,8 @@
   async function activateHoldAndTheory(){
     await sendFretboardCommandDirect('HOLD ON');
     await sendFretboardCommandDirect('COLOR THEORY');
-    syncNavToggleOn('vm-hold-toggle','Hold Off');
-    syncNavToggleOn('vm-theory-toggle','Theory Off');
+    syncNavToggleOn('vm-hold-toggle','Hold On');
+    syncNavToggleOn('vm-theory-toggle','Theory On');
   }
 
   async function lightScaleOnFretboardDirect(){
@@ -5869,7 +5869,7 @@ renderAll();
 
 })(); // end IIFE
 </script>
-<script src="metronome-widget-v2.js?v=20261204-1"></script>
+<script src="metronome-widget-v2.js?v=20261204-2"></script>
 <script>
 (function(){
   function updateViziHomeButton(){
