@@ -600,15 +600,32 @@
     if (window.opener) { try { window.opener.postMessage({type:'vizi-resume-backing-track'}, '*'); } catch(e){} }
   }
 
-  async function playBlob(blob){
+  // moreId (optional): the server sent only Vizi's first sentence; fetch the rest and
+  // chain it right after, gaplessly. No moreId = the original single-file behavior.
+  async function playBlob(blob, moreId){
     try {
       await ensureAudioCtx();
       const arr = await blob.arrayBuffer();
       const buf = await audioCtx.decodeAudioData(arr);
       const src = audioCtx.createBufferSource();
       src.buffer = buf; src.connect(audioCtx.destination);
-      showTalking(); src.start();
-      await new Promise(r => { src.onended = r; });
+      showTalking();
+      const t0 = audioCtx.currentTime;
+      src.start(t0);
+      let lastDone = new Promise(r => { src.onended = r; });
+      if (moreId) {
+        try {
+          const r2 = await fetch(RAILWAY_URL + '/vizi-audio-more/' + encodeURIComponent(moreId));
+          if (r2.ok) {
+            const buf2 = await audioCtx.decodeAudioData(await r2.arrayBuffer());
+            const src2 = audioCtx.createBufferSource();
+            src2.buffer = buf2; src2.connect(audioCtx.destination);
+            src2.start(Math.max(t0 + buf.duration, audioCtx.currentTime));
+            lastDone = new Promise(r => { src2.onended = r; });
+          }
+        } catch(e){}
+      }
+      await lastDone;
     } catch(e){}
     finally { showIdle(); resumeBackingTrackInOpener(); }
   }
@@ -753,7 +770,7 @@
     try {
       const res = await fetch(RAILWAY_URL + '/stt-claude-tts', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ audio:b64, sampleRate:TARGET_RATE, mode:currentMode, progress:getProgressCode() })
+        body: JSON.stringify({ audio:b64, sampleRate:TARGET_RATE, mode:currentMode, progress:getProgressCode(), chunked:true })
       });
       const ct = (res.headers.get('content-type') || '');
       if (ct.includes('application/json')){
@@ -762,6 +779,7 @@
         resumeBackingTrackInOpener();
         return;
       }
+      const moreId = res.headers.get('X-Vizi-More');
       const transcript = dec(res.headers.get('X-Vizi-Transcript'));
       const text       = dec(res.headers.get('X-Vizi-Text'));
       const commands   = dec(res.headers.get('X-Vizi-Commands'));
@@ -770,7 +788,7 @@
       if (commands)   { showPanel('pCmd','bCmd', commands); applyMetronomeCommand(commands); applyProgressCommands(commands); }
       const blob = await res.blob();
       setBtn(''); btn.innerHTML = 'Tap<br>to Talk'; setStatus('');
-      await playBlob(blob);
+      await playBlob(blob, moreId);
       if (maybeOpenStage(commands)) return;   // she routed us to a stage — go now that she's done talking
       if (currentMode === 'song') currentMode = 'talk';
       if (!pendingIntroBlob) setStatus('Ready');
