@@ -4636,7 +4636,7 @@
         // stop whichever player is running before switching
         const sp=document.getElementById('playBtn'); if(sp && sp.classList.contains('playing')) sp.click();
         pickStop(); document.querySelectorAll('#pkPlay').forEach(b=>b.textContent='▶');
-        strumMode=m;
+        strumMode=m; talkLabel();
         mount.style.display=(m==='strum')?'':'none';
         pickHost.style.display=(m==='pick')?'':'none';
       });
@@ -4649,7 +4649,8 @@
     talk.className='cat-return-big';
     talk.id='strumTalkVizi';
     talk.style.marginTop='1rem';
-    talk.innerHTML='<span aria-hidden="true">🎤</span> Talk to Vizi about this';
+    const talkLabel=()=>{ talk.innerHTML='<span aria-hidden="true">🎤</span> Talk to Vizi about '+(strumMode==='pick'?'picking':'strumming'); };
+    talkLabel();
     talk.addEventListener('click',()=>{
       try{
         if(strumMode==='pick'){
@@ -4668,6 +4669,11 @@
             bpm:bpm, completedAt:Date.now()
           }));
         }
+      }catch(e){}
+      try{
+        sessionStorage.setItem('viziOpeningLine', strumMode==='pick'
+          ? 'What questions do you have about picking? Tap to talk and ask.'
+          : 'What questions do you have about strumming? Tap to talk and ask.');
       }catch(e){}
       pickStop();
       stopTuner();

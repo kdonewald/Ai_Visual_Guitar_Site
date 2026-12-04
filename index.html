@@ -565,6 +565,16 @@
   }
   function dec(v){ try{ return v ? decodeURIComponent(v) : ''; }catch(_){ return v||''; } }
 
+  // Opening line from a stage's "Talk to Vizi about …" button: shown as text only
+  // (no Claude call, no audio), so it can never fail silently on mobile.
+  try{
+    const opening = sessionStorage.getItem('viziOpeningLine');
+    if(opening){
+      sessionStorage.removeItem('viziOpeningLine');
+      showPanel('pVizi','bVizi',opening);
+    }
+  }catch(e){}
+
   async function ensureAudioCtx(){
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
