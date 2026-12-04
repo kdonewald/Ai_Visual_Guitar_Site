@@ -785,7 +785,7 @@
       const commands   = dec(res.headers.get('X-Vizi-Commands'));
       if (transcript) showPanel('pYou','bYou', transcript);
       if (text)       showPanel('pVizi','bVizi', text);
-      if (commands)   { showPanel('pCmd','bCmd', commands); applyMetronomeCommand(commands); applyProgressCommands(commands); }
+      if (commands)   { showPanel('pCmd','bCmd', commands); applyMetronomeCommand(commands); applyProgressCommands(commands); if (window.vmApplyHardwareState) window.vmApplyHardwareState(commands); }
       const blob = await res.blob();
       setBtn(''); btn.innerHTML = 'Tap<br>to Talk'; setStatus('');
       await playBlob(blob, moreId);
@@ -1563,6 +1563,6 @@
     loadSongSheet();
   }
 </script>
-<script src="metronome-widget-v2.js?v=20260811"></script>
+<script src="metronome-widget-v2.js?v=20261204-1"></script>
 </body>
 </html>

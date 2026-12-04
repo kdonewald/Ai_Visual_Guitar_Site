@@ -299,44 +299,61 @@ nav .nav-links .vm-nav-break, .site-nav .nav-links .vm-nav-break {
       holdBtn.textContent = holdBtn.dataset.state === 'on' ? 'Hold On' : 'Hold Off';
     }
 
+    // Post a command straight to the fretboard queue (no Claude in the loop, so it can't be
+    // refused or spoken aloud). Resolves true only if the server accepted it.
+    async function postFretboardCmd(cmd){
+      try {
+        const r = await fetch(VM_RAILWAY_URL + '/fretboard-command', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ command: cmd })
+        });
+        return r.ok;
+      } catch(e){ return false; }
+    }
+
+    function setHoldState(on){
+      const b = document.getElementById('vm-hold-toggle');
+      if (!b) return;
+      b.dataset.state = on ? 'on' : 'off';
+      renderHoldToggle();
+    }
+
     async function sendHoldToggle() {
       const btn = document.getElementById('vm-hold-toggle');
       if (!btn) return;
       const goingOn = btn.dataset.state !== 'on'; // currently off (or unknown) → this click turns it on
       btn.textContent = goingOn ? 'Turning On…' : 'Turning Off…';
       btn.style.opacity = '.5'; btn.disabled = true;
-      const MIN_VISIBLE_MS = 1200; // keep the transient text up long enough to actually read
-      const startedAt = Date.now();
-      try {
-        const msg = goingOn
-          ? 'Please return the HOLD ON command to the fretboard immediately.'
-          : 'Please return the HOLD OFF command to the fretboard immediately.';
-        await fetch(VM_RAILWAY_URL + '/claude-tts', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ message: msg, mode: 'talk' })
-        });
-        btn.dataset.state = goingOn ? 'on' : 'off';
-      } catch(e){}
-      const elapsed = Date.now() - startedAt;
-      if (elapsed < MIN_VISIBLE_MS) await new Promise(r => setTimeout(r, MIN_VISIBLE_MS - elapsed));
+      const ok = await postFretboardCmd(goingOn ? 'HOLD ON' : 'HOLD OFF');
+      if (ok) btn.dataset.state = goingOn ? 'on' : 'off'; // only flip if the fretboard command was accepted
       btn.style.opacity = ''; btn.disabled = false;
       renderHoldToggle();
     }
+
+    // Keep the Hold label truthful when Vizi's spoken reply carries hardware commands:
+    // the server prepends HOLD ON before every SCALE; RESET clears Hold and Theory.
+    window.vmApplyHardwareState = function(commands){
+      const c = String(commands || '');
+      if (/(^|\|)\s*RESET\b/i.test(c)) {
+        setHoldState(false);
+        const t = document.getElementById('vm-theory-toggle');
+        if (t){ t.dataset.state = 'off'; renderTheoryToggle(); }
+      } else if (/(^|\|)\s*HOLD\s+OFF\b/i.test(c)) {
+        setHoldState(false);
+      } else if (/(^|\|)\s*(HOLD\s+ON|SCALE)\b/i.test(c)) {
+        setHoldState(true);
+      }
+    };
 
     async function sendReset() {
       const btn = document.getElementById('vm-reset');
       if (!btn) return;
       const orig = btn.textContent; btn.textContent = '…'; btn.style.opacity = '.5';
-      try {
-        await fetch(VM_RAILWAY_URL + '/claude-tts', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ message:'Please return the RESET command to the fretboard immediately.', mode:'talk' })
-        });
-      } catch(e){}
+      const ok = await postFretboardCmd('RESET');
       btn.textContent = orig; btn.style.opacity = '';
+      if (!ok) return; // fretboard didn't get it — leave the toggles as they were
       // RESET clears holdMode AND theoryColorMode on the fretboard itself — mirror both in the UI.
-      const holdBtn = document.getElementById('vm-hold-toggle');
-      if (holdBtn){ holdBtn.dataset.state = 'off'; renderHoldToggle(); }
+      setHoldState(false);
       const theoryBtn = document.getElementById('vm-theory-toggle');
       if (theoryBtn){ theoryBtn.dataset.state = 'off'; renderTheoryToggle(); }
     }

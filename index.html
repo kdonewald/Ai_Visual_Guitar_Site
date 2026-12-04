@@ -1070,6 +1070,7 @@
         const m = commands.match(/METRONOME:(\d+)/i);
         if(m && window.viziMetro) window.viziMetro.setBpm(parseInt(m[1],10));
         applyProgressCommands(commands);
+        if(window.vmApplyHardwareState) window.vmApplyHardwareState(commands);
       }
       const blob=await res.blob();
       setBtn(''); btn.innerHTML='Tap<br>to Talk'; setStatus('');
@@ -1159,6 +1160,6 @@
   });
   welcomeClose.addEventListener('click', closeWelcome);
 </script>
-<script src="metronome-widget-v2.js?v=20260925-2"></script>
+<script src="metronome-widget-v2.js?v=20261204-1"></script>
 </body>
 </html>
