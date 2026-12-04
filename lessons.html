@@ -89,7 +89,7 @@
   .pk-label{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mid);margin:.9rem 0 .4rem;}
   .pk-label:first-child{margin-top:0;}
   .pk-row{display:flex;gap:.4rem;flex-wrap:wrap;}
-  .pk-chip{flex:1;min-width:52px;padding:.6rem .3rem;border-radius:8px;border:2px solid var(--cream-dark);background:var(--white);cursor:pointer;font-weight:700;font-size:1rem;color:var(--text);text-align:center;transition:all .15s;}
+  .pk-chip{flex:1;min-width:0;padding:.6rem .3rem;border-radius:8px;border:2px solid var(--cream-dark);background:var(--white);cursor:pointer;font-weight:700;font-size:1rem;color:var(--text);text-align:center;transition:all .15s;}
   .pk-chip.active{border-color:var(--red);background:rgba(217,64,37,0.06);color:var(--red);}
   .pk-note{font-size:.9rem;color:var(--text);line-height:1.5;margin-top:.5rem;}
   .pk-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:.25rem;margin-top:.3rem;}
@@ -4591,6 +4591,7 @@
       '<button class="pk-play" id="pkPlay" aria-label="Play">'+(pickState.playing?'■':'▶')+'</button>'+
       '</div>';
     const chRow=host.querySelector('#pkChords');
+    chRow.style.flexWrap='nowrap'; chRow.style.gap='.3rem';
     Object.keys(PICK_CHORDS).forEach(k=>{
       const b=document.createElement('button'); b.className='pk-chip'+(k===pickState.chord?' active':''); b.textContent=k;
       b.addEventListener('click',()=>{ const was=pickState.playing; pickStop(); pickState.chord=k; renderPickPlayer(host); if(was) pickStart(); });
