@@ -487,6 +487,12 @@
                ctx.labels.join(' -> ') + '. Do not congratulate or comment on it automatically; ' +
                'use it only when it helps answer the student or continue the lesson naturally.';
       }
+      if(ctx.stage === 'strumming' && ctx.activity === 'picking' && ctx.chord){
+        return 'RECENT STAGE CONTEXT — background only unless relevant to the student\'s question: ' +
+               'The student is working on Travis-style picking in the Picking tab of the Strumming stage: ' +
+               ctx.chord + ' chord, ' + ctx.step + ', at ' + ctx.bpm + ' BPM. ' +
+               'Do not congratulate or comment on it automatically; use it only to coach what they ask about.';
+      }
       if(ctx.stage === 'strumming' && ctx.activity === 'pattern' && ctx.pattern){
         return 'RECENT STAGE CONTEXT — background only unless relevant to the student\'s question: ' +
                'The student is practicing the ' + ctx.pattern + ' strumming pattern in ' + ctx.timeSig +
