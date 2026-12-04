@@ -4477,6 +4477,30 @@
     mount.id='strumPlayerMount';
     exList.appendChild(mount);
     setTimeout(()=>initStrumPlayer('strumPlayerMount'),10);
+
+    // Talk to Vizi — saves what the student is practicing as silent background
+    // context (same mechanism as the Chords progression), then goes to the
+    // home talk screen. Vizi is never called from here.
+    const talk=document.createElement('button');
+    talk.className='cat-return-big';
+    talk.id='strumTalkVizi';
+    talk.innerHTML='<span aria-hidden="true">🎤</span> Talk to Vizi about this';
+    talk.addEventListener('click',()=>{
+      try{
+        const ts=TIME_SIGS[currentTS], pat=ts.patterns[currentPatternIdx];
+        sessionStorage.setItem('viziLastStageContext',JSON.stringify({
+          stage:'strumming', activity:'pattern',
+          timeSig:{'44':'4/4','34':'3/4','68':'6/8'}[currentTS]||currentTS,
+          pattern:pat.custom?'Custom (student-built)':pat.label.replace(/\s+/g,' ').trim(),
+          slots:(slots||[]).map(x=>x===' '?'.':x).join(' '),
+          bpm:bpm, completedAt:Date.now()
+        }));
+      }catch(e){}
+      stopTuner();
+      stampSession(false);
+      window.location.href='index.html';
+    });
+    exList.appendChild(talk);
   }
 
   // ── Tab stage panel ──────────────────────────────────────────
@@ -5428,7 +5452,7 @@ const TIME_SIGS = {
       { label: 'D D D D',      slots: ['D',' ','D',' ','D',' ','D',' '] },
       { label: 'D U D U D U D U', slots: ['D','U','D','U','D','U','D','U'] },
       { label: 'D  DU  UDU', slots: ['D',' ','D','U',' ','U','D','U'] },
-      { label: 'D  DU D  DU', slots: ['D',' ','D','U','D',' ','D','U'] },
+      { label: 'D  DU DU', slots: ['D',' ','D','U','D','U',' ',' '] },
       { label: 'D  . U . UDU', slots: ['D',' ',' ','U',' ','U','D','U'] },
       { label: 'Off-beat upstrokes', slots: [' ','U',' ','U',' ','U',' ','U'] },
       { label: 'Custom',      slots: [' ',' ',' ',' ',' ',' ',' ',' '], custom:true },
