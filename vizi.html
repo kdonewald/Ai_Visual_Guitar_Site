@@ -602,7 +602,7 @@
 
   // moreId (optional): the server sent only Vizi's first sentence; fetch the rest and
   // chain it right after, gaplessly. No moreId = the original single-file behavior.
-  async function playBlob(blob, moreId){
+  async function playBlob(blob, moreId, onMore){
     try {
       await ensureAudioCtx();
       const arr = await blob.arrayBuffer();
@@ -617,11 +617,16 @@
         try {
           const r2 = await fetch(RAILWAY_URL + '/vizi-audio-more/' + encodeURIComponent(moreId));
           if (r2.ok) {
-            const buf2 = await audioCtx.decodeAudioData(await r2.arrayBuffer());
-            const src2 = audioCtx.createBufferSource();
-            src2.buffer = buf2; src2.connect(audioCtx.destination);
-            src2.start(Math.max(t0 + buf.duration, audioCtx.currentTime));
-            lastDone = new Promise(r => { src2.onended = r; });
+            // Streamed replies deliver the full text + commands here (not with the first sentence).
+            if (onMore) { try { onMore(r2.headers); } catch(e){} }
+            const arr2 = await r2.arrayBuffer();
+            if (arr2.byteLength) {
+              const buf2 = await audioCtx.decodeAudioData(arr2);
+              const src2 = audioCtx.createBufferSource();
+              src2.buffer = buf2; src2.connect(audioCtx.destination);
+              src2.start(Math.max(t0 + buf.duration, audioCtx.currentTime));
+              lastDone = new Promise(r => { src2.onended = r; });
+            }
           }
         } catch(e){}
       }
@@ -770,7 +775,7 @@
     try {
       const res = await fetch(RAILWAY_URL + '/stt-claude-tts', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ audio:b64, sampleRate:TARGET_RATE, mode:currentMode, progress:getProgressCode(), chunked:true })
+        body: JSON.stringify({ audio:b64, sampleRate:TARGET_RATE, mode:currentMode, progress:getProgressCode(), chunked:true, stream:true })
       });
       const ct = (res.headers.get('content-type') || '');
       if (ct.includes('application/json')){
@@ -788,8 +793,15 @@
       if (commands)   { showPanel('pCmd','bCmd', commands); applyMetronomeCommand(commands); applyProgressCommands(commands); if (window.vmApplyHardwareState) window.vmApplyHardwareState(commands); }
       const blob = await res.blob();
       setBtn(''); btn.innerHTML = 'Tap<br>to Talk'; setStatus('');
-      await playBlob(blob, moreId);
-      if (maybeOpenStage(commands)) return;   // she routed us to a stage — go now that she's done talking
+      // If Vizi's reply was streamed, the full text + commands arrive with the follow-up audio.
+      let finalCommands = commands;
+      const onMore = (h) => {
+        const t2 = dec(h.get('X-Vizi-Text')); const c2 = dec(h.get('X-Vizi-Commands'));
+        if (t2) showPanel('pVizi','bVizi', t2);
+        if (c2) { finalCommands = c2; showPanel('pCmd','bCmd', c2); applyMetronomeCommand(c2); applyProgressCommands(c2); if (window.vmApplyHardwareState) window.vmApplyHardwareState(c2); }
+      };
+      await playBlob(blob, moreId, onMore);
+      if (maybeOpenStage(finalCommands)) return;   // she routed us to a stage — go now that she's done talking
       if (currentMode === 'song') currentMode = 'talk';
       if (!pendingIntroBlob) setStatus('Ready');
     } catch(e){ setBtn(''); btn.innerHTML = 'Tap<br>to Talk'; setStatus('Could not reach Vizi — check connection'); resumeBackingTrackInOpener(); }
