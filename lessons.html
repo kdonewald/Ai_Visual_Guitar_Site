@@ -707,6 +707,16 @@
   }
   .cb-type-row:hover{ border-color:var(--teal); }
   .cb-type-row.selected{ border:2px solid var(--teal);background:rgba(42,172,184,0.1);box-shadow:0 0 0 1px rgba(42,172,184,0.25); }
+  .cb-prog-card{margin-top:.9rem;padding:.7rem .9rem .3rem;border:1.5px solid var(--cream-dark);border-radius:12px;}
+  .cb-prog-title{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mid);margin-bottom:.2rem;}
+  .cb-prog-row{padding:.6rem 0 .65rem;border-top:1px solid var(--cream-dark);}
+  .cb-prog-title + .cb-prog-row{border-top:none;}
+  .cb-prog-nums{font-family:'DM Mono',monospace;font-weight:800;font-size:1rem;margin-right:.6rem;}
+  .cb-prog-roman{font-size:.85rem;color:var(--text-mid);}
+  .cb-prog-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.45rem 0 .25rem;}
+  .cb-prog-chip{padding:.3rem .75rem;border-radius:999px;border:1.5px solid var(--cream-dark);font-weight:700;font-size:.95rem;}
+  .cb-prog-cap{font-size:.8rem;color:var(--text-mid);}
+  .cb-prog-note{font-size:.82rem;color:var(--text-mid);margin-top:.6rem;line-height:1.45;}
   .cb-type-row.stack{grid-template-columns:1fr;gap:.2rem;}
   .cb-type-row-name{
     font-family:'DM Mono',monospace;font-size:.88rem;font-weight:700;
@@ -2324,7 +2334,7 @@
     // Note: 13-fret neck can't hold every position of a scale at once
     const scaleFitNote = document.createElement('div');
     scaleFitNote.className='cb-fret-status';
-    scaleFitNote.style.opacity='0.75'; scaleFitNote.style.fontSize='0.85em';
+    scaleFitNote.style.opacity='0.75'; scaleFitNote.style.fontSize='0.8rem'; scaleFitNote.style.textTransform='none'; scaleFitNote.style.letterSpacing='0'; scaleFitNote.style.fontFamily='inherit'; scaleFitNote.style.lineHeight='1.45';
     scaleFitNote.textContent='Not every scale position fits on a 13-fret neck — Vizi lights the ones that fit, in order low to high, and leaves out any that run off the top so the shapes stay clean.';
     wrap.appendChild(scaleFitNote);
 
@@ -2630,9 +2640,45 @@
         });
         body.appendChild(legend);
 
-        const progNote = document.createElement('div'); progNote.className='cb-step-desc';
-        progNote.style.marginTop = '.4rem';
-        progNote.textContent = 'The 1–4–5 is one of the most common chord patterns in guitar music. It’s easy to remember: in a major scale, chords 1, 4, and 5 are all major. In a natural minor scale, they’re all minor. For example, C–F–G in C major, and A minor–D minor–E minor in A minor.';
+        // Common progressions, spelled live in the key the student just built.
+        // Degrees are scale-degree numbers (1-7); chord names come from the scale itself.
+        const rowsForProg = buildScaleChordRows(scaleNotes);
+        const chordLabel = (r)=> displayNote(r.root) + (r.quality==='Minor' ? 'm' : r.quality==='Diminished' ? 'dim' : '');
+        const isMinorKey = (cbType==='Minor');
+        const progSets = isMinorKey
+          ? [ {deg:[1,4,5],   name:'One of the most common patterns in guitar music.'},
+              {deg:[1,6,3,7], name:'A very common minor progression.'},
+              {deg:[1,6,7],   name:'A rock and pop favorite in minor.'} ]
+          : [ {deg:[1,4,5],   name:'One of the most common patterns in guitar music.'},
+              {deg:[1,5,6,4], name:'The most common pop progression.'},
+              {deg:[1,6,4,5], name:'The 1950s progression.'} ];
+        const card = document.createElement('div'); card.className='cb-prog-card';
+        const cardTitle = document.createElement('div'); cardTitle.className='cb-prog-title';
+        cardTitle.textContent = 'Common progressions in '+displayNote(cbRoot)+(isMinorKey?' minor':' major');
+        card.appendChild(cardTitle);
+        progSets.forEach(function(ps){
+          const row = document.createElement('div'); row.className='cb-prog-row';
+          const top = document.createElement('div');
+          const nums = document.createElement('span'); nums.className='cb-prog-nums'; nums.textContent = ps.deg.join('–');
+          const roman = document.createElement('span'); roman.className='cb-prog-roman';
+          roman.textContent = ps.deg.map(d=>romanForQuality(d-1, rowsForProg[d-1].quality)).join('–');
+          top.appendChild(nums); top.appendChild(roman);
+          const chips = document.createElement('div'); chips.className='cb-prog-chips';
+          ps.deg.forEach(function(d){
+            const r = rowsForProg[d-1];
+            const chip = document.createElement('span'); chip.className='cb-prog-chip';
+            if(r.quality === 'Major') chip.classList.add('cp-q-major');
+            else if(r.quality === 'Minor') chip.classList.add('cp-q-minor');
+            chip.textContent = chordLabel(r);
+            chips.appendChild(chip);
+          });
+          const cap = document.createElement('div'); cap.className='cb-prog-cap'; cap.textContent = ps.name;
+          row.appendChild(top); row.appendChild(chips); row.appendChild(cap);
+          card.appendChild(row);
+        });
+        body.appendChild(card);
+        const progNote = document.createElement('div'); progNote.className='cb-prog-note';
+        progNote.textContent = 'In a major scale, chords 1, 4, and 5 are all major. In a natural minor scale, they\u2019re all minor.';
         body.appendChild(progNote);
 
         step.appendChild(head); step.appendChild(body);
