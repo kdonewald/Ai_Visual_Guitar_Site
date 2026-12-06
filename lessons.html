@@ -3725,6 +3725,16 @@
   // ── Song assignment (from Vizi's song intro, saved by vizi.html) ──
   let cxAssign=null;
   try{ cxAssign=JSON.parse(sessionStorage.getItem('viziAssignment')||'null'); }catch(e){ cxAssign=null; }
+  // No song assignment: dot the open chords for the student's current Chords step, so
+  // they can see which ones Vizi just asked them to practice. Steps 1-4 are the open chords.
+  if(!(cxAssign && cxAssign.chords && cxAssign.chords.length)){
+    try{
+      const CX_STEP_CHORDS={1:['C','D','G'],2:['A','E'],3:['Em','Am','Dm'],4:['F']};
+      const lv=(getProgress().levels)||{};
+      const names=CX_STEP_CHORDS[parseInt(lv.chords,10)];
+      if(names) cxAssign={title:'Your current step', chords:names.map(function(n){ return {name:n}; }), progressions:[]};
+    }catch(e){}
+  }
   function cxAssignCmd(name){
     const m=String(name).match(/^([A-G]#?)(maj7|m7|m6|m|7|6)?(?:\/([A-G]#?))?$/);
     if(!m) return null;
