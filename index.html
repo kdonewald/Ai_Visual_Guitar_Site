@@ -103,11 +103,14 @@
   }
   .setup-justtalk-btn:hover{background:rgba(61,186,114,.10);}
   .change-code-mid{
-    display:block;margin:.05rem auto .85rem;padding:.25rem .45rem;background:none;border:none;
-    color:var(--text-mid);font-family:'DM Sans',sans-serif;font-size:.78rem;
-    text-decoration:underline;cursor:pointer;
+    display:block;margin:.1rem auto .9rem;padding:.38rem .95rem;background:transparent;
+    border:1px solid rgba(255,255,255,.16);border-radius:999px;
+    color:var(--text-mid);font-family:'DM Sans',sans-serif;font-size:.8rem;font-weight:600;
+    letter-spacing:.02em;cursor:pointer;transition:all .18s;
   }
-  .change-code-mid:hover{color:var(--vizi);}
+  .change-code-mid:hover{color:var(--vizi);border-color:rgba(61,186,114,.55);}
+  /* Not needed while the start choice is showing; it returns once a mode is chosen. */
+  body.setup-pending .change-code-mid{display:none;}
   /* Progress code — returning students enter their code to resume; "Get my code"
      hands back the current code to save when they stop. */
   .code-box{
@@ -448,7 +451,7 @@
   <span>See your plan</span><span class="pt-chev">▾</span>
 </button>
 <div class="plan-panel" id="planPanel"></div>
-<button id="changeLessonCodeMid" class="change-code-mid" type="button">← Guided Lesson</button>
+<button id="changeLessonCodeMid" class="change-code-mid" type="button">← Back to Start</button>
 
 <!-- Response panels -->
 <div class="panels">
